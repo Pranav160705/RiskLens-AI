@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>RiskLens AI - Dashboard</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+
+        .dashboard-header {
+            margin-bottom: 25px;
+        }
+
+        .dashboard-header h2 {
+            margin-bottom: 8px;
+        }
+
+        .dashboard-header p {
+            color: #666;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+
+        .stat-title {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 12px;
+        }
+
+        .stat-value {
+            font-size: 30px;
+            font-weight: 700;
+        }
+
+        .dashboard-message {
+            padding: 20px;
+            background: white;
+            border-radius: 14px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+
+        .loading-dashboard {
+            text-align: center;
+            padding: 30px;
+            color: #666;
+        }
+
+        .chart-card {
+            margin-top: 20px;
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+
+        .chart-container {
+            width: 100%;
+            height: 350px;
+            margin-top: 20px;
+        }
+
+        .transaction-controls {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .transaction-search {
+            flex: 1;
+            min-width: 250px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+
+        .transaction-filter {
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+        }
+
+        .filter-button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .transaction-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        .transaction-table th,
+        .transaction-table td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+            text-align: left;
+        }
+
+        .transaction-table th {
+            font-size: 13px;
+            color: #555;
+        }
+
+        .transaction-table tr:hover {
+            background: #f8f9fb;
+        }
+
+        .fraud-status {
+            color: #c62828;
+            font-weight: 700;
+        }
+
+        .legitimate-status {
+            color: #2e7d32;
+            font-weight: 700;
+        }
+
+        @media (max-width: 900px) {
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+        }
+
+        @media (max-width: 600px) {
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+<header>
+
+    <div class="container header-content">
+
+        <div class="logo-section">
+
+            <h1>🛡️ RiskLens AI</h1>
+
+            <p>
+                AI-Powered Transaction Risk Intelligence
+            </p>
+
+        </div>
+
+        <div class="status">
+
+            <span class="status-dot"></span>
+
+            System Online
+
+        </div>
+
+    </div>
+
+</header>
+
+<nav style="
+    background:white;
+    border-bottom:1px solid #eee;
+    padding:12px 0;
+">
+
+    <div class="container"
+         style="
+         display:flex;
+         gap:20px;
+         align-items:center;
+         ">
+
+        <a href="/"
+           style="
+           text-decoration:none;
+           font-weight:600;
+           ">
+            Transaction Analysis
+        </a>
+
+        <a href="/dashboard"
+           style="
+           text-decoration:none;
+           font-weight:600;
+           ">
+            Dashboard
+        </a>
+
+    </div>
+
+</nav>
+
+
+<main class="container">
+
+
+    <div class="dashboard-header">
+
+        <h2>Risk Intelligence Dashboard</h2>
+
+        <p>
+            Overview of transaction activity and fraud detected
+            by the RiskLens AI system.
+        </p>
+
+    </div>
+
+
+    <div
+        id="dashboardLoading"
+        class="loading-dashboard"
+    >
+
+        Loading dashboard data...
+
+    </div>
+
+
+    <div
+        id="statsContainer"
+        class="stats-grid"
+        style="display:none;"
+    >
+
+
+        <div class="stat-card">
+
+            <div class="stat-title">
+                TOTAL TRANSACTIONS
+            </div>
+
+            <div
+                id="totalTransactions"
+                class="stat-value"
+            >
+                0
+            </div>
+
+        </div>
+
+
+        <div class="stat-card">
+
+            <div class="stat-title">
+                FRAUDULENT TRANSACTIONS
+            </div>
+
+            <div
+                id="fraudTransactions"
+                class="stat-value"
+            >
+                0
+            </div>
+
+        </div>
+
+
+        <div class="stat-card">
+
+            <div class="stat-title">
+                LEGITIMATE TRANSACTIONS
+            </div>
+
+            <div
+                id="legitimateTransactions"
+                class="stat-value"
+            >
+                0
+            </div>
+
+        </div>
+
+
+        <div class="stat-card">
+
+            <div class="stat-title">
+                FRAUD RATE
+            </div>
+
+            <div
+                id="fraudRate"
+                class="stat-value"
+            >
+                0%
+            </div>
+
+        </div>
+
+
+    </div>
+
+
+    <!-- =========================
+         FRAUD BY HOUR
+    ========================== -->
+
+    <div class="chart-card">
+
+        <h2>Fraud Activity by Hour</h2>
+
+        <p>
+            Number of fraudulent transactions detected
+            during each hour of the day.
+        </p>
+
+        <div class="chart-container">
+
+            <canvas id="fraudHourChart"></canvas>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================
+         TRANSACTION AMOUNT
+    ========================== -->
+
+    <div class="chart-card">
+
+        <h2>Transaction Amount Distribution</h2>
+
+        <p>
+            Distribution of transactions across
+            different transaction amount ranges.
+        </p>
+
+        <div class="chart-container">
+
+            <canvas id="amountChart"></canvas>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================
+         TRANSACTION MONITOR
+    ========================== -->
+
+    <div class="chart-card">
+
+        <h2>Transaction Monitor</h2>
+
+        <p>
+            Search and filter transactions analyzed
+            by the RiskLens AI system.
+        </p>
+
+
+        <div class="transaction-controls">
+
+            <input
+                type="text"
+                id="transactionSearch"
+                class="transaction-search"
+                placeholder="Search Transaction ID or Customer ID"
+            >
+
+
+            <select
+                id="transactionFilter"
+                class="transaction-filter"
+            >
+
+                <option value="ALL">
+                    All Transactions
+                </option>
+
+                <option value="FRAUD">
+                    Fraudulent Only
+                </option>
+
+                <option value="LEGITIMATE">
+                    Legitimate Only
+                </option>
+
+            </select>
+
+
+            <button
+                type="button"
+                id="filterButton"
+                class="filter-button"
+                onclick="filterTransactions()"
+            >
+                FILTER
+            </button>
+
+        </div>
+
+
+        <div style="
+            overflow-x:auto;
+            margin-top:20px;
+        ">
+
+            <table class="transaction-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th>
+                            Transaction ID
+                        </th>
+
+                        <th>
+                            Customer ID
+                        </th>
+
+                        <th>
+                            Amount
+                        </th>
+
+                        <th>
+                            Date & Time
+                        </th>
+
+                        <th>
+                            Status
+                        </th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody id="transactionTableBody">
+
+                    <tr>
+
+                        <td
+                            colspan="5"
+                            style="
+                            padding:20px;
+                            text-align:center;
+                            color:#666;
+                            "
+                        >
+
+                            Loading transactions...
+
+                        </td>
+
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================
+         STATUS
+    ========================== -->
+
+    <div
+        id="dashboardMessage"
+        class="dashboard-message"
+        style="display:none; margin-top:20px;"
+    >
+
+        <h3>RiskLens AI Status</h3>
+
+        <p id="messageText"></p>
+
+    </div>
+
+
+</main>
+
+
+<footer>
+
+    RiskLens AI • AI-Powered Fraud Detection System
+
+</footer>
+
+
+<!-- Chart.js -->
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+
+<script>
+
+
+// ============================================================
+// LOAD DASHBOARD STATISTICS
+// ============================================================
+
+async function loadDashboard() {
+
+    const loading =
+        document.getElementById("dashboardLoading");
+
+    const container =
+        document.getElementById("statsContainer");
+
+    const message =
+        document.getElementById("dashboardMessage");
+
+    const messageText =
+        document.getElementById("messageText");
+
+
+    try {
+
+        const response =
+            await fetch("/stats");
+
+
+        const data =
+            await response.json();
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                data.error ||
+                "Unable to load statistics"
+            );
+
+        }
+
+
+        document.getElementById(
+            "totalTransactions"
+        ).textContent =
+            Number(
+                data.total_transactions
+            ).toLocaleString();
+
+
+        document.getElementById(
+            "fraudTransactions"
+        ).textContent =
+            Number(
+                data.fraud_transactions
+            ).toLocaleString();
+
+
+        document.getElementById(
+            "legitimateTransactions"
+        ).textContent =
+            Number(
+                data.legitimate_transactions
+            ).toLocaleString();
+
+
+        document.getElementById(
+            "fraudRate"
+        ).textContent =
+            Number(
+                data.fraud_rate
+            ).toFixed(2) + "%";
+
+
+        loading.style.display = "none";
+
+        container.style.display = "grid";
+
+        message.style.display = "block";
+
+
+        messageText.textContent =
+            "RiskLens AI has analyzed " +
+            Number(
+                data.total_transactions
+            ).toLocaleString() +
+            " transactions and identified " +
+            Number(
+                data.fraud_transactions
+            ).toLocaleString() +
+            " potentially fraudulent transactions.";
+
+    }
+
+
+    catch (error) {
+
+        loading.textContent =
+            "Unable to load dashboard data: " +
+            error.message;
+
+        console.error(
+            "Dashboard statistics error:",
+            error
+        );
+
+    }
+
+}
+
+
+// ============================================================
+// FRAUD ACTIVITY BY HOUR
+// ============================================================
+
+async function loadFraudHourChart() {
+
+    try {
+
+        const response =
+            await fetch("/fraud-by-hour");
+
+
+        const data =
+            await response.json();
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                data.error ||
+                "Unable to load fraud-hour data"
+            );
+
+        }
+
+
+        const ctx =
+            document.getElementById(
+                "fraudHourChart"
+            );
+
+
+        new Chart(ctx, {
+
+            type: "line",
+
+            data: {
+
+                labels: data.hours.map(
+                    hour => hour + ":00"
+                ),
+
+                datasets: [
+
+                    {
+
+                        label:
+                            "Fraudulent Transactions",
+
+                        data:
+                            data.fraud_counts,
+
+                        tension: 0.3,
+
+                        fill: true
+
+                    }
+
+                ]
+
+            },
+
+
+            options: {
+
+                responsive: true,
+
+                maintainAspectRatio: false,
+
+                plugins: {
+
+                    legend: {
+
+                        display: true
+
+                    }
+
+                },
+
+
+                scales: {
+
+                    x: {
+
+                        title: {
+
+                            display: true,
+
+                            text:
+                                "Hour of Day"
+
+                        }
+
+                    },
+
+
+                    y: {
+
+                        beginAtZero: true,
+
+                        title: {
+
+                            display: true,
+
+                            text:
+                                "Fraud Transactions"
+
+                        }
+
+                    }
+
+                }
+
+            }
+
+        });
+
+    }
+
+
+    catch (error) {
+
+        console.error(
+            "Fraud hour chart error:",
+            error
+        );
+
+    }
+
+}
+
+
+// ============================================================
+// TRANSACTION AMOUNT DISTRIBUTION
+// ============================================================
+
+async function loadAmountChart() {
+
+    try {
+
+        const response =
+            await fetch("/amount-analysis");
+
+
+        const data =
+            await response.json();
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                data.error ||
+                "Unable to load amount data"
+            );
+
+        }
+
+
+        const ctx =
+            document.getElementById(
+                "amountChart"
+            );
+
+
+        new Chart(ctx, {
+
+            type: "bar",
+
+            data: {
+
+                labels:
+                    data.labels,
+
+                datasets: [
+
+                    {
+
+                        label:
+                            "Transactions",
+
+                        data:
+                            data.counts
+
+                    }
+
+                ]
+
+            },
+
+
+            options: {
+
+                responsive: true,
+
+                maintainAspectRatio: false,
+
+                plugins: {
+
+                    legend: {
+
+                        display: true
+
+                    }
+
+                },
+
+
+                scales: {
+
+                    x: {
+
+                        title: {
+
+                            display: true,
+
+                            text:
+                                "Transaction Amount"
+
+                        }
+
+                    },
+
+
+                    y: {
+
+                        beginAtZero: true,
+
+                        title: {
+
+                            display: true,
+
+                            text:
+                                "Number of Transactions"
+
+                        }
+
+                    }
+
+                }
+
+            }
+
+        });
+
+    }
+
+
+    catch (error) {
+
+        console.error(
+            "Amount chart error:",
+            error
+        );
+
+    }
+
+}
+
+
+// ============================================================
+// STEP 129
+// TRANSACTION SEARCH AND FILTER
+// ============================================================
+
+let allTransactions = [];
+
+
+// ============================================================
+// LOAD TRANSACTIONS
+// ============================================================
+
+async function loadTransactions() {
+
+    const tableBody =
+        document.getElementById(
+            "transactionTableBody"
+        );
+
+
+    try {
+
+        const response =
+            await fetch(
+                "/transactions?limit=100"
+            );
+
+
+        const data =
+            await response.json();
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                data.error ||
+                "Unable to load transactions"
+            );
+
+        }
+
+
+        if (!Array.isArray(data)) {
+
+            throw new Error(
+                "Invalid transaction data received"
+            );
+
+        }
+
+
+        allTransactions = data;
+
+
+        displayTransactions(
+            allTransactions
+        );
+
+    }
+
+
+    catch (error) {
+
+        tableBody.innerHTML = `
+
+            <tr>
+
+                <td
+                    colspan="5"
+                    style="
+                    padding:20px;
+                    text-align:center;
+                    color:#c62828;
+                    "
+                >
+
+                    Unable to load transactions:
+                    ${error.message}
+
+                </td>
+
+            </tr>
+
+        `;
+
+
+        console.error(
+            "Transaction loading error:",
+            error
+        );
+
+    }
+
+}
+
+
+// ============================================================
+// DISPLAY TRANSACTIONS
+// ============================================================
+
+function displayTransactions(
+    transactions
+) {
+
+    const tableBody =
+        document.getElementById(
+            "transactionTableBody"
+        );
+
+
+    tableBody.innerHTML = "";
+
+
+    if (
+        !transactions ||
+        transactions.length === 0
+    ) {
+
+        tableBody.innerHTML = `
+
+            <tr>
+
+                <td
+                    colspan="5"
+                    style="
+                    padding:20px;
+                    text-align:center;
+                    color:#666;
+                    "
+                >
+
+                    No matching transactions found.
+
+                </td>
+
+            </tr>
+
+        `;
+
+        return;
+
+    }
+
+
+    transactions.forEach(
+        function(transaction) {
+
+
+            const row =
+                document.createElement("tr");
+
+
+            const isFraud =
+                Number(
+                    transaction.TX_FRAUD
+                ) === 1;
+
+
+            const status =
+                isFraud
+                    ? "FRAUD"
+                    : "LEGITIMATE";
+
+
+            const statusClass =
+                isFraud
+                    ? "fraud-status"
+                    : "legitimate-status";
+
+
+            const transactionId =
+                transaction.TRANSACTION_ID ??
+                transaction.TX_ID ??
+                "-";
+
+
+            const customerId =
+                transaction.CUSTOMER_ID ??
+                transaction.CUSTOMER ??
+                "-";
+
+
+            const amount =
+                Number(
+                    transaction.TX_AMOUNT || 0
+                );
+
+
+            const dateTime =
+                transaction.TX_DATETIME ??
+                transaction.DATETIME ??
+                transaction.DATE ??
+                "-";
+
+
+            row.innerHTML = `
+
+                <td>
+                    ${transactionId}
+                </td>
+
+                <td>
+                    ${customerId}
+                </td>
+
+                <td>
+                    ${amount.toFixed(2)}
+                </td>
+
+                <td>
+                    ${dateTime}
+                </td>
+
+                <td class="${statusClass}">
+                    ${status}
+                </td>
+
+            `;
+
+
+            tableBody.appendChild(row);
+
+        }
+    );
+
+}
+
+
+// ============================================================
+// FILTER TRANSACTIONS
+// ============================================================
+
+function filterTransactions() {
+
+    const searchInput =
+        document.getElementById(
+            "transactionSearch"
+        );
+
+
+    const filterInput =
+        document.getElementById(
+            "transactionFilter"
+        );
+
+
+    const search =
+        searchInput.value
+            .toLowerCase()
+            .trim();
+
+
+    const filter =
+        filterInput.value;
+
+
+    const filtered =
+        allTransactions.filter(
+            function(transaction) {
+
+
+                const transactionId =
+                    String(
+                        transaction.TRANSACTION_ID ??
+                        transaction.TX_ID ??
+                        ""
+                    ).toLowerCase();
+
+
+                const customerId =
+                    String(
+                        transaction.CUSTOMER_ID ??
+                        transaction.CUSTOMER ??
+                        ""
+                    ).toLowerCase();
+
+
+                const matchesSearch =
+                    search === "" ||
+
+                    transactionId.includes(
+                        search
+                    ) ||
+
+                    customerId.includes(
+                        search
+                    );
+
+
+                const isFraud =
+                    Number(
+                        transaction.TX_FRAUD
+                    ) === 1;
+
+
+                const matchesFilter =
+                    filter === "ALL" ||
+
+                    (
+                        filter === "FRAUD" &&
+                        isFraud
+                    ) ||
+
+                    (
+                        filter === "LEGITIMATE" &&
+                        !isFraud
+                    );
+
+
+                return (
+                    matchesSearch &&
+                    matchesFilter
+                );
+
+            }
+        );
+
+
+    displayTransactions(
+        filtered
+    );
+
+}
+
+
+// ============================================================
+// SEARCH WITH ENTER KEY
+// ============================================================
+
+document
+    .getElementById(
+        "transactionSearch"
+    )
+    .addEventListener(
+        "keyup",
+        function(event) {
+
+            if (
+                event.key === "Enter"
+            ) {
+
+                filterTransactions();
+
+            }
+
+        }
+    );
+
+
+// ============================================================
+// START DASHBOARD
+// ============================================================
+
+loadDashboard();
+
+loadFraudHourChart();
+
+loadAmountChart();
+
+loadTransactions();
+
+
+</script>
+
+
+</body>
+
+</html>

@@ -1,0 +1,293 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #f4f7fb;
+    color: #1f2937;
+    min-height: 100vh;
+}
+
+.container {
+    width: 92%;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+/* =========================
+   HEADER
+========================= */
+
+header {
+    background: #111827;
+    color: white;
+    padding: 28px 0;
+    margin-bottom: 30px;
+}
+
+.header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.logo-section h1 {
+    font-size: 30px;
+    margin-bottom: 6px;
+}
+
+.logo-section p {
+    color: #cbd5e1;
+    font-size: 15px;
+}
+
+.status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+}
+
+.status-dot {
+    width: 10px;
+    height: 10px;
+    background: #22c55e;
+    border-radius: 50%;
+}
+
+/* =========================
+   MAIN LAYOUT
+========================= */
+
+.dashboard {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 25px;
+    margin-bottom: 30px;
+}
+
+.card {
+    background: white;
+    border-radius: 14px;
+    padding: 28px;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+}
+
+.card h2 {
+    font-size: 21px;
+    margin-bottom: 22px;
+    color: #111827;
+}
+
+/* =========================
+   FORM
+========================= */
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.form-group.full-width {
+    grid-column: 1 / -1;
+}
+
+.form-group label {
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 7px;
+    color: #4b5563;
+}
+
+.form-group input,
+.form-group select {
+    padding: 11px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    background: white;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    border-color: #2563eb;
+}
+
+/* =========================
+   BUTTON
+========================= */
+
+.analyze-btn {
+    width: 100%;
+    margin-top: 24px;
+    padding: 14px;
+    border: none;
+    border-radius: 9px;
+    background: #2563eb;
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.analyze-btn:hover {
+    background: #1d4ed8;
+}
+
+.analyze-btn:disabled {
+    background: #93c5fd;
+    cursor: not-allowed;
+}
+
+/* =========================
+   RISK SCORE
+========================= */
+
+.risk-card {
+    text-align: center;
+}
+
+.risk-score {
+    font-size: 64px;
+    font-weight: bold;
+    margin: 20px 0 8px;
+}
+
+.risk-label {
+    display: inline-block;
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: bold;
+    margin-bottom: 25px;
+}
+
+/* Risk states */
+
+.risk-high {
+    color: #dc2626;
+}
+
+.risk-medium {
+    color: #d97706;
+}
+
+.risk-low {
+    color: #16a34a;
+}
+
+.label-high {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.label-medium {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.label-low {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+/* =========================
+   RISK REASONS
+========================= */
+
+.reasons {
+    text-align: left;
+    margin-top: 10px;
+}
+
+.reasons h3 {
+    font-size: 16px;
+    margin-bottom: 14px;
+}
+
+.reasons ul {
+    list-style: none;
+}
+
+.reasons li {
+    background: #f8fafc;
+    border-left: 4px solid #ef4444;
+    padding: 11px 12px;
+    margin-bottom: 9px;
+    border-radius: 5px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* =========================
+   LOADING
+========================= */
+
+.loading {
+    display: none;
+    margin-top: 15px;
+    color: #6b7280;
+    font-size: 14px;
+}
+
+/* =========================
+   FOOTER
+========================= */
+
+footer {
+    text-align: center;
+    padding: 25px;
+    color: #6b7280;
+    font-size: 13px;
+}
+
+/* =========================
+   RESPONSIVE
+========================= */
+
+@media (max-width: 850px) {
+
+    .dashboard {
+        grid-template-columns: 1fr;
+    }
+
+    .header-content {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+}
+
+@media (max-width: 600px) {
+
+    .container {
+        width: 94%;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .form-group.full-width {
+        grid-column: auto;
+    }
+
+    .risk-score {
+        font-size: 50px;
+    }
+
+    .card {
+        padding: 20px;
+    }
+}
