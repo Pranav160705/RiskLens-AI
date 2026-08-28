@@ -1,4 +1,4 @@
-﻿import os
+import os
 import pickle
 import numpy as np
 import pandas as pd
@@ -438,7 +438,7 @@ def amount_analysis():
 def stats():
 
     try:
-        data_path = "processed_data/features_april_1_7.csv"
+        data_path = os.path.join(BASE_DIR, "processed_data", "features_april_1_7.csv")
 
         stats_df = pd.read_csv(data_path)
 
