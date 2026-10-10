@@ -1,0 +1,143 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RiskLens AI - Batch Analysis</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .batch-wrap { max-width: 1200px; margin: 32px auto; padding: 0 20px; }
+        .batch-card { background: white; border: 1px solid #e5e7eb; border-radius: 12px; padding: 24px; margin-bottom: 22px; }
+        .batch-nav { display: flex; gap: 24px; padding: 18px 24px; background: white; border-bottom: 1px solid #eee; }
+        .batch-nav a { color: #253858; text-decoration: none; font-weight: 600; }
+        .batch-form { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin-top: 18px; }
+        .batch-form input[type=file] { max-width: 100%; }
+        .batch-button { border: 0; border-radius: 7px; padding: 11px 17px; background: #174ea6; color: white; font-weight: 600; cursor: pointer; }
+        .batch-button.secondary { background: #16805d; }
+        .batch-stats { display: flex; gap: 16px; flex-wrap: wrap; margin: 18px 0; }
+        .batch-stat { background: #f5f7fb; border-radius: 9px; padding: 16px 20px; min-width: 150px; }
+        .batch-stat strong { display: block; font-size: 25px; margin-top: 5px; }
+        .batch-error { color: #a61b1b; background: #fff1f1; padding: 12px; border-radius: 7px; margin-top: 16px; }
+        .batch-table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { text-align: left; padding: 11px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+        th { background: #f5f7fb; }
+        .high-label { color: #b42318; font-weight: 700; }
+        .muted { color: #667085; }
+    </style>
+</head>
+<body>
+<header style="padding:22px 24px;">
+    <h1>RiskLens AI</h1>
+    <p class="muted">Intelligent Transaction Risk &amp; Investigation Platform</p>
+</header>
+
+<nav class="batch-nav">
+    <a href="/">Home</a>
+    <a href="/dashboard">Dashboard</a>
+    <a href="/batch-analysis">Batch Analysis</a>
+</nav>
+
+<main class="batch-wrap">
+    <section class="batch-card">
+        <h2>Batch Transaction Analysis</h2>
+        <p>Upload a CSV containing the 12 engineered model features. RiskLens AI will score the transactions and flag high-risk cases for human review.</p>
+        <p class="muted">Required columns must match the feature names used by the trained model. A raw transaction CSV without engineered features is not supported by this first version.</p>
+
+        <form class="batch-form" method="POST" enctype="multipart/form-data">
+            <input type="file" name="file" accept=".csv" required>
+            <button class="batch-button" type="submit">Analyze CSV</button>
+        </form>
+
+        {% if error %}
+        <div class="batch-error">{{ error }}</div>
+        {% endif %}
+    </section>
+
+    {% if analyzed %}
+    <section class="batch-card">
+        <h2>Analysis Results</h2>
+        <div class="batch-stats">
+            <div class="batch-stat">Transactions analyzed<strong>{{ total_count }}</strong></div>
+            <div class="batch-stat">High-risk flagged<strong>{{ flagged_count }}</strong></div>
+            <div class="batch-stat">Flag rate<strong>{{ flag_rate }}%</strong></div>
+        </div>
+
+        <p class="muted">Only transactions scored HIGH (risk score of 40 or above) are shown below. A high score is a risk signal, not proof of fraud.</p>
+
+        {% if flagged_rows %}
+        <button class="batch-button secondary" type="button" onclick="downloadFlagged()">Download Flagged CSV</button>
+        <div class="batch-table-wrap" style="margin-top:18px;">
+            <table id="flaggedTable">
+                <thead>
+                    <tr>
+                        <th>Transaction ID</th>
+                        <th>Customer ID</th>
+                        <th>Amount</th>
+                        <th>Risk Score</th>
+                        <th>Risk Level</th>
+                        <th>Risk Indicators</th>
+                        <th>Recommended Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for item in flagged_rows %}
+                    <tr>
+                        <td>{{ item.transaction_id }}</td>
+                        <td>{{ item.customer_id }}</td>
+                        <td>{{ item.amount }}</td>
+                        <td>{{ item.risk_score }}%</td>
+                        <td class="high-label">{{ item.risk_level }}</td>
+                        <td>{{ item.reasons }}</td>
+                        <td>{{ item.action }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p>No transactions met the HIGH-risk threshold in this upload.</p>
+        {% endif %}
+    </section>
+    {% endif %}
+</main>
+
+<script>
+const flaggedRows = {{ flagged_rows|default([], true)|tojson }};
+
+function downloadFlagged() {
+    if (!flaggedRows.length) return;
+
+    const columns = [
+        ["transaction_id", "Transaction ID"],
+        ["customer_id", "Customer ID"],
+        ["amount", "Amount"],
+        ["risk_score", "Risk Score"],
+        ["risk_level", "Risk Level"],
+        ["reasons", "Risk Indicators"],
+        ["action", "Recommended Action"]
+    ];
+
+    const quote = value =>
+        '"' + String(value ?? "").replace(/"/g, '""') + '"';
+
+    const csv = [
+        columns.map(c => quote(c[1])).join(","),
+        ...flaggedRows.map(row =>
+            columns.map(c => quote(row[c[0]])).join(",")
+        )
+    ].join("\r\n");
+
+    const blob = new Blob(["\uFEFF" + csv], {
+        type: "text/csv;charset=utf-8;"
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "risklens_high_risk_transactions.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>

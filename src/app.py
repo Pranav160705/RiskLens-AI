@@ -222,7 +222,7 @@ def generate_risk_reasons(data):
     if not reasons:
 
         reasons.append(
-            "No major risk indicators detected from the available transaction data"
+            "The model assigned a high risk score, but the current rule-based checks did not identify a specific risk indicator"
         )
 
     return reasons
@@ -322,7 +322,8 @@ def predict():
 
         risk_level = get_risk_level(risk_score)
 
-        reasons = generate_risk_reasons(data)
+        feature_data = pd.Series(input_imputed[0], index=FEATURES).to_dict()
+        reasons = generate_risk_reasons(feature_data)
 
         investigation, action = generate_investigation(
             risk_level,
@@ -520,6 +521,136 @@ def transactions():
         return jsonify({
             "error": str(e)
         }), 500
+
+
+@app.route("/batch-analysis", methods=["GET", "POST"])
+def batch_analysis():
+    if request.method == "GET":
+        return render_template(
+            "batch_analysis.html",
+            analyzed=False,
+            error=None,
+            flagged_rows=[],
+            total_count=0,
+            flagged_count=0,
+            flag_rate=0
+        )
+
+    uploaded_file = request.files.get("file")
+
+    if not uploaded_file or not uploaded_file.filename:
+        return render_template(
+            "batch_analysis.html",
+            analyzed=False,
+            error="Please select a CSV file.",
+            flagged_rows=[],
+            total_count=0,
+            flagged_count=0,
+            flag_rate=0
+        )
+
+    if not uploaded_file.filename.lower().endswith(".csv"):
+        return render_template(
+            "batch_analysis.html",
+            analyzed=False,
+            error="Only .csv files are supported.",
+            flagged_rows=[],
+            total_count=0,
+            flagged_count=0,
+            flag_rate=0
+        )
+
+    try:
+        batch = pd.read_csv(uploaded_file)
+
+        if batch.empty:
+            raise ValueError("The uploaded CSV contains no transactions.")
+
+        missing = [column for column in FEATURES if column not in batch.columns]
+        if missing:
+            raise ValueError(
+                "Missing required model features: " + ", ".join(missing)
+            )
+
+        if len(batch) > 100000:
+            raise ValueError(
+                "This first version supports up to 100,000 rows per upload."
+            )
+
+        # Use only the trained model's features. Never use TX_FRAUD as input.
+        X_batch = batch[FEATURES].copy()
+
+        for column in FEATURES:
+            X_batch[column] = pd.to_numeric(
+                X_batch[column], errors="coerce"
+            )
+
+        X_imputed = imputer.transform(X_batch)
+        probabilities = model.predict_proba(X_imputed)
+
+        fraud_class_index = list(model.classes_).index(1)
+        scores = probabilities[:, fraud_class_index] * 100
+
+        flagged_rows = []
+
+        for position, score in enumerate(scores):
+            risk_score = round(float(score), 2)
+            risk_level = get_risk_level(risk_score)
+
+            # This page lists only HIGH-risk transactions.
+            if risk_level != "HIGH":
+                continue
+
+            row = batch.iloc[position]
+            feature_data = pd.Series(
+                X_imputed[position], index=FEATURES
+            ).to_dict()
+            reasons = generate_risk_reasons(feature_data)
+            summary, action = generate_investigation(
+                risk_level, risk_score, reasons
+            )
+
+            transaction_id = row.get("TRANSACTION_ID", position + 1)
+            customer_id = row.get("CUSTOMER_ID", "N/A")
+            amount = row.get("TX_AMOUNT", feature_data.get("TX_AMOUNT", 0))
+
+            flagged_rows.append({
+                "transaction_id": str(transaction_id),
+                "customer_id": str(customer_id),
+                "amount": round(float(amount), 2)
+                    if pd.notna(amount) else 0,
+                "risk_score": risk_score,
+                "risk_level": risk_level,
+                "reasons": "; ".join(reasons),
+                "action": action
+            })
+
+        total_count = len(batch)
+        flagged_count = len(flagged_rows)
+        flag_rate = round(flagged_count / total_count * 100, 2)
+
+        return render_template(
+            "batch_analysis.html",
+            analyzed=True,
+            error=None,
+            flagged_rows=flagged_rows,
+            total_count=total_count,
+            flagged_count=flagged_count,
+            flag_rate=flag_rate
+        )
+
+    except Exception as exc:
+        return render_template(
+            "batch_analysis.html",
+            analyzed=False,
+            error="Could not analyze this file: " + str(exc),
+            flagged_rows=[],
+            total_count=0,
+            flagged_count=0,
+            flag_rate=0
+        )
+
+
 if __name__ == "__main__":
 
     print()
